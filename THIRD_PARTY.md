@@ -14,8 +14,7 @@ licenses apply to those components.
 | [toml](https://github.com/toml-rs/toml) | MIT OR Apache-2.0 | Configuration format |
 | [url](https://github.com/servo/url) | MIT OR Apache-2.0 | URL parsing for the M3U importer |
 | [percent-encoding](https://github.com/servo/percent-encoding) | MIT OR Apache-2.0 | RTSP userinfo encoding |
-| [chrono](https://github.com/chronotope/chrono) | MIT OR Apache-2.0 | Timestamps |
-| [libc](https://github.com/rust-lang/libc) | MIT OR Apache-2.0 | `prctl`, `flock`, `statvfs`, locale |
+| [libc](https://github.com/rust-lang/libc) | MIT OR Apache-2.0 | `prctl`, `flock`, `statvfs`, locale, local time |
 | [raw-window-handle](https://github.com/rust-windowing/raw-window-handle) | MIT OR Apache-2.0 | X11 display handle for VA-API interop |
 
 ## Executed as external processes

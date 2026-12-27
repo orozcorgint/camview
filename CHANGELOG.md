@@ -4,6 +4,26 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.2] - 2026-12-27
+
+### Security
+
+- Updated `url` to 2.5.9 (RUSTSEC-2026-0592, stack overflow in `Url::origin()`;
+  CamView does not call that function).
+- Replaced yanked releases in `Cargo.lock` (`serde`, `pin-project-lite`,
+  `owned_ttf_parser`).
+- CI audits `Cargo.lock` for advisories and yanked crates.
+- The secret scanner reads private patterns from the untracked
+  `.secret-patterns` file.
+
+### Changed
+
+- Local timestamps now come from the C library, which removes the unmaintained
+  `chrono` dependency. File and folder names are unchanged.
+- Refreshed `Cargo.lock` with Rust 1.85 compatible releases at least one week
+  old, including `toml` 1.2.3.
+- Dependabot waits one week before proposing new releases.
+
 ## [0.2.1] - 2026-11-22
 
 ### Added

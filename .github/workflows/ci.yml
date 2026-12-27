@@ -55,3 +55,24 @@ jobs:
 
       - name: Test
         run: cargo test --release --locked
+
+  # Dependabot only proposes direct dependencies. This also covers advisories
+  # and yanked releases anywhere in Cargo.lock.
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      # Overrides rust-toolchain.toml: cargo-audit needs a newer Rust than the
+      # project's pin, and it never compiles CamView.
+      RUSTUP_TOOLCHAIN: stable
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --locked
+
+      # Fails on vulnerabilities; unmaintained and yanked crates are warnings.
+      - name: Audit Cargo.lock
+        run: cargo audit

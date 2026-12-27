@@ -67,7 +67,8 @@ Keep commits focused. Do not force-push a shared branch.
 
 ## Pull request checklist
 
-- [ ] `./scripts/check-secrets.sh` passes.
+- [ ] `./scripts/check-secrets.sh` passes (list your own private strings in the
+      untracked `.secret-patterns` file, never in the script).
 - [ ] `cargo fmt --all -- --check` passes.
 - [ ] `cargo check --locked` passes.
 - [ ] `cargo test --release` passes.

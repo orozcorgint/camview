@@ -6,8 +6,7 @@ use std::os::unix::io::AsRawFd;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{Mutex, OnceLock};
-
-use chrono::Local;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 pub fn home() -> PathBuf {
     std::env::var_os("HOME")
@@ -41,20 +40,94 @@ pub fn ensure_dir(p: &Path) -> Result<(), String> {
     Ok(())
 }
 
+extern "C" {
+    /// POSIX `tzset`: re-reads the system time zone if it changed.
+    fn tzset();
+}
+
+/// A wall-clock instant in the system time zone, split into calendar fields.
+struct LocalTime {
+    year: i32,
+    month: i32,
+    day: i32,
+    hour: i32,
+    minute: i32,
+    second: i32,
+    millis: u32,
+}
+
+impl LocalTime {
+    fn now() -> Self {
+        let since_epoch = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default();
+        Self::at(
+            since_epoch.as_secs() as libc::time_t,
+            since_epoch.subsec_millis(),
+        )
+    }
+
+    fn at(secs: libc::time_t, millis: u32) -> Self {
+        // SAFETY: `tm` is a plain C struct for which all zeroes is a valid
+        // value, and both pointers stay valid for the duration of each call.
+        let tm = unsafe {
+            // `localtime_r` alone keeps the time zone it saw first.
+            tzset();
+            let mut tm: libc::tm = std::mem::zeroed();
+            if libc::localtime_r(&secs, &mut tm).is_null() {
+                libc::gmtime_r(&secs, &mut tm);
+            }
+            tm
+        };
+        Self {
+            year: tm.tm_year + 1900,
+            month: tm.tm_mon + 1,
+            day: tm.tm_mday,
+            hour: tm.tm_hour,
+            minute: tm.tm_min,
+            second: tm.tm_sec,
+            millis,
+        }
+    }
+
+    /// `2026-03-07`
+    fn date(&self) -> String {
+        format!("{:04}-{:02}-{:02}", self.year, self.month, self.day)
+    }
+
+    /// `04:05:09` with `:` as separator.
+    fn time(&self, sep: char) -> String {
+        let Self {
+            hour,
+            minute,
+            second,
+            ..
+        } = self;
+        format!("{hour:02}{sep}{minute:02}{sep}{second:02}")
+    }
+
+    /// `04-05-09-007`, used in recording file names.
+    fn time_ms(&self) -> String {
+        format!("{}-{:03}", self.time('-'), self.millis)
+    }
+}
+
 pub fn clock() -> String {
-    Local::now().format("%Y-%m-%d %H:%M:%S").to_string()
+    let now = LocalTime::now();
+    format!("{} {}", now.date(), now.time(':'))
 }
 
 pub fn date_dir() -> String {
-    Local::now().format("%Y-%m-%d").to_string()
+    LocalTime::now().date()
 }
 
 pub fn time_file_ms() -> String {
-    Local::now().format("%H-%M-%S-%3f").to_string()
+    LocalTime::now().time_ms()
 }
 
 pub fn date_time_file() -> String {
-    Local::now().format("%Y-%m-%d_%H-%M-%S").to_string()
+    let now = LocalTime::now();
+    format!("{}_{}", now.date(), now.time('-'))
 }
 
 static LOG_LOCK: Mutex<()> = Mutex::new(());
@@ -294,6 +367,30 @@ mod tests {
             redact_url("rtsp://127.0.0.1:8554/stream0"),
             "rtsp://127.0.0.1:8554/stream0"
         );
+    }
+
+    #[test]
+    fn local_time_fields_are_zero_padded() {
+        let time = LocalTime {
+            year: 2026,
+            month: 3,
+            day: 7,
+            hour: 4,
+            minute: 5,
+            second: 9,
+            millis: 7,
+        };
+        assert_eq!(time.date(), "2026-03-07");
+        assert_eq!(time.time(':'), "04:05:09");
+        assert_eq!(time.time_ms(), "04-05-09-007");
+    }
+
+    #[test]
+    fn local_time_converts_from_the_unix_epoch() {
+        // Mid-January 1970 is in 1970 in every time zone.
+        let time = LocalTime::at(14 * 86_400, 0);
+        assert_eq!((time.year, time.month), (1970, 1));
+        assert!((14..=16).contains(&time.day));
     }
 
     #[test]

@@ -19,6 +19,7 @@ config.toml.*
 *.partial
 
 # Secrets and local environment
+.secret-patterns
 .env
 .env.*
 *.pem

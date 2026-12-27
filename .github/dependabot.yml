@@ -4,6 +4,9 @@ updates:
     directory: "/"
     schedule:
       interval: monthly
+    # Skip releases published in the last week (security updates are not delayed).
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 2
     groups:
       cargo-minor-patch:
@@ -21,6 +24,8 @@ updates:
     directory: "/"
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 2
     groups:
       github-actions:

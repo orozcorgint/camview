@@ -103,6 +103,9 @@ listeners. The app does not collect telemetry.
 CamView links dynamically to libmpv (LGPL-2.1+) and executes `socat` and
 `ffprobe` at runtime. Keep these packages updated through the distribution.
 Cargo dependencies are pinned by `Cargo.lock`; review changes before updating.
+CI runs `cargo audit` on `Cargo.lock`. The one accepted notice is
+RUSTSEC-2026-0192 (`ttf-parser` is unmaintained): it comes with egui 0.32 and
+only parses the fonts embedded in the application.
 
 ## Hardening recommendations
 

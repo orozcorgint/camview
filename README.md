@@ -164,7 +164,9 @@ take a while; use `CARGO_BUILD_JOBS=2` to keep memory pressure under control.
 Debian 13's Rust 1.85 toolchain. Newer egui releases require Rust 1.95 and a
 different application lifecycle; moving to them would add a larger build and a
 new toolchain requirement without a proven benefit on the target Atom tablet.
-Everything else is kept current through `Cargo.lock` and Dependabot. The
+Everything else is kept current through `Cargo.lock` and Dependabot (with a
+one-week cooldown for new releases), and CI audits the lockfile for advisories
+and yanked crates. The
 upgrade is tracked in [docs/ROADMAP.md](docs/ROADMAP.md) as a separate
 maintenance task.
 
