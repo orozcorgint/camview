@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Blocks a push whose new commits contain private data, including data that a
+# later commit removed. Enable with: git config core.hooksPath scripts/hooks
+set -euo pipefail
+
+scan="$(git rev-parse --show-toplevel)/scripts/check-secrets.sh"
+
+while read -r _ local_sha _ remote_sha; do
+    # An all-zero id means the ref is being deleted, or is new on the remote.
+    [[ $local_sha =~ ^0+$ ]] && continue
+    if [[ $remote_sha =~ ^0+$ ]] || ! git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+        "$scan" --commits "$local_sha" --not --remotes
+    else
+        "$scan" --commits "$remote_sha..$local_sha"
+    fi
+done

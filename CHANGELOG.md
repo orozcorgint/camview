@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Security
+
+- The secret scanner also checks the camera passwords and hosts from the local
+  configuration, scans every commit being pushed and never prints a match.
+- Added `pre-commit` and `pre-push` hooks in `scripts/hooks`.
+
 ## [0.2.3] - 2026-12-27
 
 Toolchain and UI framework upgrade.

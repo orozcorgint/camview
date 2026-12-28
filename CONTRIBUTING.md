@@ -26,6 +26,17 @@ cargo test --release
 cargo build --release
 ```
 
+Enable the hooks once per clone. They block commits and pushes that contain
+private addresses, passwords, the camera passwords and hosts from your CamView
+configuration, or new images that could show real cameras:
+
+```bash
+git config core.hooksPath scripts/hooks
+```
+
+Add other private strings (camera names, usernames, e-mail) to the untracked
+file `.secret-patterns`, one per line.
+
 The release build is slow on low-power machines. Use `CARGO_BUILD_JOBS=2` (or
 `1`) if memory is tight. Do not raise the job count on a 1–2 GB machine.
 

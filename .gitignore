@@ -12,6 +12,8 @@ config.toml.*
 *.ts
 *.mp4
 *.m4v
+*.m3u
+*.m3u8
 *.jpg
 *.jpeg
 *.png

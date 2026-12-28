@@ -204,9 +204,13 @@ addresses (`192.0.2.0/24`) or synthetic streams.
 - [ ] Config remains `0600`; new files have reasonable permissions.
 - [ ] One RTSP connection per camera still holds.
 - [ ] Release memory/CPU did not regress (record numbers in the PR).
-- [ ] `./scripts/check-secrets.sh` passes. The repository is public: never put
-      a real credential, host or camera name in any tracked file, including the
-      scanner itself (use the untracked `.secret-patterns` file).
+- [ ] Hooks are enabled (`git config core.hooksPath scripts/hooks`) and
+      `./scripts/check-secrets.sh` passes. The repository is public: never put
+      a real credential, host or camera name in any tracked file, commit
+      message or pull request, including the scanner itself (use the untracked
+      `.secret-patterns` file).
+- [ ] No screenshots or recordings of real cameras. Do not bypass a hook to
+      push; if it blocks something that is not private, fix the pattern.
 - [ ] `cargo fmt --check`, `cargo check --locked`, `cargo test --release` pass.
 - [ ] Docs (`README`, `docs/ARCHITECTURE.md`, `CHANGELOG.md`) updated.
 
