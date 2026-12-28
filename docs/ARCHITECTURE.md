@@ -23,7 +23,8 @@ runtime small: no web server, no database, no async runtime and no transcoding.
 
 ```
 main thread (winit/eframe)
-├── egui update()
+├── App::logic()                periodic work, also while the window is hidden
+├── App::ui()                   egui widgets
 ├── GL paint callbacks (current OpenGL context)
 │   ├── TileGl::draw()          FBO + shader per visible tile
 │   └── libmpv render context   one per visible camera
@@ -42,7 +43,7 @@ a worker thread.
 
 ## 3. UI and OpenGL compositing
 
-The UI is built with `eframe`/`egui` 0.32 using the `glow` OpenGL backend. One
+The UI is built with `eframe`/`egui` 0.38 using the `glow` OpenGL backend. One
 `libmpv` core exists per visible camera; each core has its own
 `mpv_render_context`.
 

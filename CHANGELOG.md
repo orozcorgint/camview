@@ -4,6 +4,27 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.3] - 2026-12-27
+
+Toolchain and UI framework upgrade.
+
+### Changed
+
+- Rust 1.96, the version Debian 13 ships as `rustc-web`, and edition 2024.
+- `eframe`/`egui` 0.38.1. Periodic work runs in `App::logic`, which `eframe`
+  also calls while the window is hidden.
+- CI runs clippy with warnings as errors and builds with the Debian 13
+  toolchain packages.
+
+### Fixed
+
+- Camera names in the bottom bar and the Cameras window were drawn in black on
+  the dark background.
+
+### Security
+
+- The unmaintained `ttf-parser` crate is no longer used (RUSTSEC-2026-0192).
+
 ## [0.2.2] - 2026-12-27
 
 ### Security

@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/orozcorgint/camview/actions/workflows/ci.yml/badge.svg)](https://github.com/orozcorgint/camview/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Rust 1.85+](https://img.shields.io/badge/rust-1.85%2B-orange.svg)](https://www.rust-lang.org/)
+[![Rust 1.96+](https://img.shields.io/badge/rust-1.96%2B-orange.svg)](https://www.rust-lang.org/)
 
 A native, lightweight multi-camera RTSP viewer and recorder for Linux, built
 for low-power x86 machines. It uses **libmpv** for hardware-accelerated video,
@@ -88,7 +88,7 @@ Measured on Debian 13, Intel Atom Z3735F (4 cores), 1.8 GB RAM, Mesa i965:
 
 | Scenario | RSS | CPU (one core) |
 |---|---|---|
-| 3 cameras, 640×360 substreams, grid | ~215 MB | ~0.44 |
+| 3 cameras, 640×360 substreams, grid | ~220 MB | ~0.44 |
 | 1 camera, 2560×1440 main stream, fullscreen | ~250 MB | ~0.50 |
 | 3 simultaneous stream-copy recordings | no extra process | ~0.05 |
 
@@ -105,10 +105,13 @@ Runtime:
 - `ffprobe` (only used by the "Test camera" button)
 - A working VA-API driver is strongly recommended for 1080p/1440p streams.
 
-Build (Debian/Ubuntu):
+Building from source needs Rust 1.96 or newer (not needed to install the
+`.deb`). Use [rustup](https://rustup.rs/), which picks the pinned version, or on
+Debian 13 the `rustc-web` and `cargo-web` packages, which replace `rustc` and
+`cargo` 1.85:
 
 ```bash
-sudo apt install rustc cargo pkg-config libmpv-dev libssl-dev \
+sudo apt install rustc-web cargo-web pkg-config libmpv-dev libssl-dev \
   libx11-dev libxkbcommon-dev libxkbcommon-x11-dev libxcursor-dev \
   libxrandr-dev libxi-dev libgl1-mesa-dev libegl1-mesa-dev libwayland-dev
 ```
@@ -160,15 +163,12 @@ take a while; use `CARGO_BUILD_JOBS=2` to keep memory pressure under control.
 
 ### Dependency policy
 
-`eframe`/`egui` are pinned to **0.32.3**, the newest release compatible with
-Debian 13's Rust 1.85 toolchain. Newer egui releases require Rust 1.95 and a
-different application lifecycle; moving to them would add a larger build and a
-new toolchain requirement without a proven benefit on the target Atom tablet.
-Everything else is kept current through `Cargo.lock` and Dependabot (with a
-one-week cooldown for new releases), and CI audits the lockfile for advisories
-and yanked crates. The
-upgrade is tracked in [docs/ROADMAP.md](docs/ROADMAP.md) as a separate
-maintenance task.
+The toolchain is pinned to **Rust 1.96**, the version Debian 13 ships as
+`rustc-web`, so the project always builds with distribution packages.
+`Cargo.lock` is kept current with Dependabot (one-week cooldown for new
+releases) and CI audits it for advisories and yanked crates. `eframe`/`egui`
+change APIs between minor releases, so they are upgraded on their own after a
+RAM/CPU check on the target tablet.
 
 ## Usage
 

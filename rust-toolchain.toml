@@ -1,4 +1,6 @@
 [toolchain]
-channel = "1.85.1"
+# Follows the rustc-web package in Debian 13, so the project also builds with
+# the distribution toolchain.
+channel = "1.96.0"
 components = ["rustfmt", "clippy"]
 profile = "minimal"

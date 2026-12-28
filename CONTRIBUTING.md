@@ -6,10 +6,13 @@ small and conservative: a native, low-memory Linux viewer/recorder. Please read
 
 ## Development setup
 
-Tested on Debian 13 with Rust 1.85.1. Install:
+The project builds with Rust 1.96 (see `rust-toolchain.toml`). With `rustup`
+the right version is installed automatically. On Debian 13 you can also use the
+distribution packages, which replace `rustc`/`cargo` 1.85:
 
 ```bash
-sudo apt install rustc cargo rustfmt rust-clippy pkg-config libmpv-dev libssl-dev \
+sudo apt install rustc-web cargo-web rustfmt-web rust-web-clippy \
+  pkg-config libmpv-dev libssl-dev \
   libx11-dev libxkbcommon-dev libxkbcommon-x11-dev libxcursor-dev \
   libxrandr-dev libxi-dev libgl1-mesa-dev libegl1-mesa-dev libwayland-dev
 ```
@@ -70,7 +73,7 @@ Keep commits focused. Do not force-push a shared branch.
 - [ ] `./scripts/check-secrets.sh` passes (list your own private strings in the
       untracked `.secret-patterns` file, never in the script).
 - [ ] `cargo fmt --all -- --check` passes.
-- [ ] `cargo check --locked` passes.
+- [ ] `cargo clippy --locked --all-targets -- -D warnings` passes.
 - [ ] `cargo test --release` passes.
 - [ ] No secrets, camera data, recordings or personal paths are staged.
 - [ ] Tunnels still bind to localhost only.

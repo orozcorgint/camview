@@ -7,6 +7,7 @@ on:
       - "data/**"
       - "Cargo.toml"
       - "Cargo.lock"
+      - "rust-toolchain.toml"
       - "src/**"
       - ".github/workflows/package.yml"
   release:
@@ -44,9 +45,8 @@ jobs:
             libxcb1-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev
 
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: 1.85.1
+        # Installs the version and components pinned in rust-toolchain.toml.
+        run: rustup toolchain install
 
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2

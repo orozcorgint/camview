@@ -20,8 +20,7 @@ memory invariants in [AGENTS.md](../AGENTS.md) remain the default.
 - [ ] Native Wayland support (current build targets X11/XWayland).
 - [ ] More unit tests for reconnect backoff.
 - [ ] Optional per-camera storage sub-limits on top of the global cap.
-- [ ] Evaluate Rust 1.95 + eframe 0.37 on the tablet, with a RAM/CPU benchmark
-      gate before switching away from 0.32.3.
+- [x] Rust 1.96 + eframe 0.38, checked for RAM/CPU on the tablet.
 
 ## v0.3 — storage and playback
 

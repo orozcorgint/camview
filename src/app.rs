@@ -19,6 +19,9 @@ use crate::storage;
 use crate::tunnel::TunnelManager;
 use crate::zoom::{self, ZoomView};
 
+const TOP_BAR_HEIGHT: f32 = 52.0;
+/// Where dialog windows first appear: just below the top bar, not on top of it.
+const WINDOW_POS: [f32; 2] = [16.0, TOP_BAR_HEIGHT + 16.0];
 const BG: Color32 = Color32::from_rgb(11, 13, 17);
 const PANEL: Color32 = Color32::from_rgb(18, 21, 28);
 const CARD: Color32 = Color32::from_rgb(22, 26, 34);
@@ -236,6 +239,8 @@ impl CamViewApp {
         // Ctrl +/- must zoom the fullscreen video, not egui's whole UI.
         ctx.options_mut(|options| options.zoom_with_keyboard = false);
         ctx.set_zoom_factor(1.0);
+        // The design is dark only; never follow a light system theme.
+        ctx.set_theme(egui::Theme::Dark);
 
         let mut visuals = egui::Visuals::dark();
         visuals.panel_fill = BG;
@@ -253,7 +258,7 @@ impl CamViewApp {
         visuals.widgets.active.fg_stroke = Stroke::new(1.0, Color32::BLACK);
         ctx.set_visuals(visuals);
 
-        let mut style = (*ctx.style()).clone();
+        let mut style = (*ctx.global_style()).clone();
         style.spacing.item_spacing = egui::vec2(8.0, 8.0);
         style.spacing.button_padding = egui::vec2(10.0, 6.0);
         style
@@ -268,7 +273,7 @@ impl CamViewApp {
         style
             .text_styles
             .insert(egui::TextStyle::Small, FontId::proportional(11.0));
-        ctx.set_style(style);
+        ctx.set_global_style(style);
     }
 
     fn toast(&mut self, msg: impl Into<String>) {
@@ -280,7 +285,7 @@ impl CamViewApp {
     fn pages(&self) -> usize {
         let per = self.cfg.app.max_live_tiles.max(1);
         let enabled = self.cfg.cameras.iter().filter(|c| c.enabled).count();
-        ((enabled + per - 1) / per).max(1)
+        enabled.div_ceil(per).max(1)
     }
 
     fn clamp_page(&mut self) {
@@ -363,10 +368,10 @@ impl CamViewApp {
                     .and_then(|p| p.lock().ok().map(|p| p.is_recording()))
                     .unwrap_or(false);
             if !keep {
-                if let Some(player) = self.players.remove(&id) {
-                    if let Ok(mut p) = player.lock() {
-                        p.stop();
-                    }
+                if let Some(player) = self.players.remove(&id)
+                    && let Ok(mut p) = player.lock()
+                {
+                    p.stop();
                 }
                 self.player_stream.remove(&id);
                 self.tunnels.stop(&id);
@@ -553,10 +558,10 @@ impl CamViewApp {
         self.last_record_retry.clear();
         let ids: Vec<String> = self.players.keys().cloned().collect();
         for id in ids {
-            if let Some(p) = self.players.get(&id) {
-                if let Ok(mut p) = p.lock() {
-                    let _ = p.stop_recording();
-                }
+            if let Some(p) = self.players.get(&id)
+                && let Ok(mut p) = p.lock()
+            {
+                let _ = p.stop_recording();
             }
         }
         self.needs_sync = true;
@@ -700,17 +705,17 @@ impl CamViewApp {
                 let target_audio = self.player_info(&id).audio;
                 let ids: Vec<String> = self.players.keys().cloned().collect();
                 for pid in ids {
-                    if let Some(p) = self.players.get(&pid) {
-                        if let Ok(mut p) = p.lock() {
-                            p.set_audio(false);
-                        }
+                    if let Some(p) = self.players.get(&pid)
+                        && let Ok(mut p) = p.lock()
+                    {
+                        p.set_audio(false);
                     }
                 }
                 if !target_audio {
-                    if let Some(p) = self.players.get(&id) {
-                        if let Ok(mut p) = p.lock() {
-                            p.set_audio(true);
-                        }
+                    if let Some(p) = self.players.get(&id)
+                        && let Ok(mut p) = p.lock()
+                    {
+                        p.set_audio(true);
                     }
                     self.toast("Audio enabled for this camera");
                 } else {
@@ -773,10 +778,10 @@ impl CamViewApp {
                     self.record_intent.remove(&id);
                     self.last_record_retry.remove(&id);
                     self.tunnels.stop(&id);
-                    if let Some(p) = self.players.remove(&id) {
-                        if let Ok(mut p) = p.lock() {
-                            p.stop();
-                        }
+                    if let Some(p) = self.players.remove(&id)
+                        && let Ok(mut p) = p.lock()
+                    {
+                        p.stop();
                     }
                     self.player_stream.remove(&id);
                     if self.selected.as_deref() == Some(id.as_str()) {
@@ -801,10 +806,10 @@ impl CamViewApp {
         self.record_intent.remove(id);
         self.last_record_retry.remove(id);
         self.tunnels.stop(id);
-        if let Some(p) = self.players.remove(id) {
-            if let Ok(mut p) = p.lock() {
-                p.stop();
-            }
+        if let Some(p) = self.players.remove(id)
+            && let Ok(mut p) = p.lock()
+        {
+            p.stop();
         }
         self.player_stream.remove(id);
         self.cfg.cameras.retain(|c| c.id != id);
@@ -873,10 +878,10 @@ impl CamViewApp {
             };
             *existing = cam;
             self.tunnels.stop(orig);
-            if let Some(p) = self.players.remove(orig) {
-                if let Ok(mut p) = p.lock() {
-                    p.stop();
-                }
+            if let Some(p) = self.players.remove(orig)
+                && let Ok(mut p) = p.lock()
+            {
+                p.stop();
             }
             self.player_stream.remove(orig);
         } else {
@@ -960,7 +965,7 @@ impl CamViewApp {
         }
     }
 
-    fn maintain(&mut self, ctx: &egui::Context) {
+    fn maintain(&mut self) {
         if self.needs_sync {
             self.sync_players();
             self.needs_sync = false;
@@ -989,10 +994,10 @@ impl CamViewApp {
 
         let ids: Vec<String> = self.players.keys().cloned().collect();
         for id in ids {
-            if let Some(player) = self.players.get(&id) {
-                if let Ok(mut p) = player.lock() {
-                    p.tick();
-                }
+            if let Some(player) = self.players.get(&id)
+                && let Ok(mut p) = player.lock()
+            {
+                p.tick();
             }
         }
 
@@ -1046,30 +1051,26 @@ impl CamViewApp {
             self.toast = None;
         }
 
-        if let Some(full) = &self.fullscreen {
-            if self.cfg.camera(full).map(|c| !c.enabled).unwrap_or(true) {
-                self.fullscreen = None;
-                self.zoom.reset();
-                self.needs_sync = true;
-            }
+        if let Some(full) = &self.fullscreen
+            && self.cfg.camera(full).map(|c| !c.enabled).unwrap_or(true)
+        {
+            self.fullscreen = None;
+            self.zoom.reset();
+            self.needs_sync = true;
         }
         self.clamp_page();
         self.handle_probe();
-
-        if ctx.input(|i| i.key_pressed(egui::Key::Escape)) && self.fullscreen.is_some() {
-            self.set_fullscreen(None);
-        }
     }
 
-    fn top_bar(&mut self, ctx: &egui::Context) {
-        egui::TopBottomPanel::top("top")
-            .exact_height(52.0)
+    fn top_bar(&mut self, ui: &mut egui::Ui) {
+        egui::Panel::top("top")
+            .exact_size(TOP_BAR_HEIGHT)
             .frame(
                 Frame::new()
                     .fill(PANEL)
                     .inner_margin(Margin::symmetric(12, 8)),
             )
-            .show(ctx, |ui| {
+            .show(ui, |ui| {
                 ui.horizontal_centered(|ui| {
                     ui.label(RichText::new("CamView").size(22.0).strong().color(ACCENT));
                     ui.label(RichText::new("security").size(11.0).color(MUTED));
@@ -1135,15 +1136,15 @@ impl CamViewApp {
             });
     }
 
-    fn bottom_bar(&mut self, ctx: &egui::Context) {
-        egui::TopBottomPanel::bottom("bottom")
-            .exact_height(46.0)
+    fn bottom_bar(&mut self, ui: &mut egui::Ui) {
+        egui::Panel::bottom("bottom")
+            .exact_size(46.0)
             .frame(
                 Frame::new()
                     .fill(PANEL)
                     .inner_margin(Margin::symmetric(12, 6)),
             )
-            .show(ctx, |ui| {
+            .show(ui, |ui| {
                 let selected = self.selected.clone();
                 let info = selected
                     .as_deref()
@@ -1158,7 +1159,7 @@ impl CamViewApp {
                             .camera(id)
                             .map(|c| c.name.clone())
                             .unwrap_or_else(|| "Camera".into());
-                        ui.label(RichText::new(name).strong());
+                        ui.label(RichText::new(name).strong().color(TEXT));
                         ui.separator();
                         if ui.button("Snapshot").clicked() {
                             action = Some(UiAction::Snapshot(id.clone()));
@@ -1308,7 +1309,7 @@ impl CamViewApp {
         content: Rect,
         response: &egui::Response,
     ) {
-        if !ui.ctx().wants_keyboard_input() {
+        if !ui.ctx().egui_wants_keyboard_input() {
             let (zoom_in, zoom_out, reset) = ui.ctx().input(|i| {
                 (
                     i.modifiers.command
@@ -1330,7 +1331,7 @@ impl CamViewApp {
 
         let (multi, zoom_delta, scroll) = ui
             .ctx()
-            .input(|i| (i.multi_touch(), i.zoom_delta(), i.raw_scroll_delta));
+            .input(|i| (i.multi_touch(), i.zoom_delta(), i.smooth_scroll_delta()));
 
         if let Some(multi) = multi {
             if video.contains(multi.center_pos) {
@@ -1626,7 +1627,7 @@ impl CamViewApp {
         } else {
             3
         };
-        let rows = (per + cols - 1) / cols;
+        let rows = per.div_ceil(cols);
         let gap = 8.0;
         let rect = ui.available_rect_before_wrap();
         let tw = ((rect.width() - gap * (cols as f32 - 1.0)) / cols as f32).max(1.0);
@@ -1680,6 +1681,7 @@ impl CamViewApp {
         let mut actions = Vec::new();
         egui::Window::new("Cameras")
             .open(&mut open)
+            .default_pos(WINDOW_POS)
             .default_width(760.0)
             .resizable(true)
             .collapsible(false)
@@ -1727,7 +1729,12 @@ impl CamViewApp {
                                 }
                                 ui.vertical(|ui| {
                                     ui.horizontal(|ui| {
-                                        ui.label(RichText::new(&cam.name).strong().size(15.0));
+                                        ui.label(
+                                            RichText::new(&cam.name)
+                                                .strong()
+                                                .size(15.0)
+                                                .color(TEXT),
+                                        );
                                         ui.colored_label(
                                             state_color(&info.state),
                                             info.state.label(),
@@ -1792,6 +1799,7 @@ impl CamViewApp {
             "Add camera"
         })
         .open(&mut open)
+        .default_pos(WINDOW_POS)
         .collapsible(false)
         .resizable(false)
         .default_width(430.0)
@@ -1892,6 +1900,7 @@ impl CamViewApp {
 
         egui::Window::new("Settings")
             .open(&mut open)
+            .default_pos(WINDOW_POS)
             .default_width(520.0)
             .resizable(false)
             .collapsible(false)
@@ -2056,7 +2065,7 @@ impl CamViewApp {
         let Some((msg, _)) = &self.toast else {
             return;
         };
-        egui::Area::new("toast".into())
+        egui::Area::new(egui::Id::unique("toast"))
             .anchor(Align2::CENTER_TOP, Vec2::new(0.0, 64.0))
             .show(ctx, |ui| {
                 Frame::new()
@@ -2070,10 +2079,10 @@ impl CamViewApp {
             });
     }
 
-    fn fatal_screen(&self, ctx: &egui::Context) {
+    fn fatal_screen(&self, ui: &mut egui::Ui) {
         egui::CentralPanel::default()
             .frame(Frame::new().fill(BG))
-            .show(ctx, |ui| {
+            .show(ui, |ui| {
                 ui.vertical_centered(|ui| {
                     ui.add_space(80.0);
                     ui.label(RichText::new("CamView").size(30.0).strong().color(ACCENT));
@@ -2092,33 +2101,17 @@ impl CamViewApp {
 }
 
 impl eframe::App for CamViewApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    // eframe calls this even while the window is hidden, but `ui` only when it
+    // is shown. Recording rotation, pruning, reconnects and the free-space
+    // guard must live here so they keep working when CamView is minimized.
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         if crate::shutdown_requested() {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }
         if self.fatal.is_some() {
-            self.fatal_screen(ctx);
             return;
         }
-
-        self.maintain(ctx);
-        self.top_bar(ctx);
-        self.bottom_bar(ctx);
-
-        egui::CentralPanel::default()
-            .frame(Frame::new().fill(BG).inner_margin(Margin::same(8)))
-            .show(ctx, |ui| {
-                if let Some(id) = self.fullscreen.clone() {
-                    self.draw_fullscreen(ui, &id);
-                } else {
-                    self.draw_grid(ui);
-                }
-            });
-
-        self.cameras_window(ctx);
-        self.settings_window(ctx);
-        self.camera_form_window(ctx);
-        self.draw_toast(ctx);
+        self.maintain();
 
         let mut ms = 1000 / self.cfg.app.render_fps.clamp(5, 20);
         let reconnecting = self.players.values().any(|p| {
@@ -2135,6 +2128,35 @@ impl eframe::App for CamViewApp {
             ms = ms.min(250);
         }
         ctx.request_repaint_after(Duration::from_millis(ms as u64));
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        if self.fatal.is_some() {
+            self.fatal_screen(ui);
+            return;
+        }
+        if self.fullscreen.is_some() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            self.set_fullscreen(None);
+        }
+
+        self.top_bar(ui);
+        self.bottom_bar(ui);
+
+        egui::CentralPanel::default()
+            .frame(Frame::new().fill(BG).inner_margin(Margin::same(8)))
+            .show(ui, |ui| {
+                if let Some(id) = self.fullscreen.clone() {
+                    self.draw_fullscreen(ui, &id);
+                } else {
+                    self.draw_grid(ui);
+                }
+            });
+
+        let ctx = ui.ctx().clone();
+        self.cameras_window(&ctx);
+        self.settings_window(&ctx);
+        self.camera_form_window(&ctx);
+        self.draw_toast(&ctx);
     }
 
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {

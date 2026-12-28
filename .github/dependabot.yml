@@ -9,16 +9,12 @@ updates:
       default-days: 7
     open-pull-requests-limit: 2
     groups:
+      # egui minor releases change APIs, so they get their own pull request.
+      egui:
+        patterns: ["egui", "egui_*", "eframe"]
       cargo-minor-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
-    ignore:
-      # eframe/egui 0.33+ require Rust 1.88+ and a different App lifecycle.
-      # The Rust 1.95 upgrade is tracked as a separate benchmark-gated task.
-      - dependency-name: "eframe"
-        update-types: ["version-update:semver-minor", "version-update:semver-major"]
-      - dependency-name: "egui"
-        update-types: ["version-update:semver-minor", "version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: "/"

@@ -12,6 +12,7 @@ Critical invariants (short version):
 4. Recording is a stream copy; do not add transcoding.
 5. Never commit camera credentials, configs, recordings, snapshots or logs.
 6. Keep the OpenGL work inside paint callbacks; use the FBO path.
-7. Build with Rust 1.85 / eframe 0.32.3; do not bump dependencies casually.
+7. Build with the pinned toolchain (`rust-toolchain.toml`); do not bump
+   dependencies casually.
 8. Run `cargo fmt --all -- --check`, `cargo check --locked`,
    `cargo test --release` before proposing a change.

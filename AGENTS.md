@@ -34,16 +34,16 @@ require breaking one, stop and explain the trade-off before changing it.
 6. **Low-memory first.** Keep one decoder per visible camera, use substreams in
    the grid, keep the main stream for fullscreen, and preserve the live-tile
    limit and RAM watchdog. Avoid unbounded buffers and extra GL textures.
-7. **Rust 1.85 / eframe 0.32.3 compatibility.** The project intentionally pins
-   `eframe`/`egui` 0.32.3, the newest release that builds with Debian 13's
-   Rust 1.85. It uses edition 2021, `rust-version = "1.85"` and
-   `resolver = "3"`. `Cargo.lock` is committed. Newer egui releases require
-   Rust 1.95 and a different `App` lifecycle; treat that as a separate,
-   benchmark-gated upgrade. Other upgrades must be tested on the target
-   machine and documented in `CHANGELOG.md`.
+7. **The toolchain follows Debian 13.** `rust-toolchain.toml` pins Rust 1.96.0,
+   the version of Debian 13's `rustc-web` package; do not move past it until
+   Debian does. `rust-version = "1.96"`, `resolver = "3"` and `Cargo.lock` is
+   committed. `eframe`/`egui` are pinned exactly: their minor releases change
+   APIs, so upgrade them on their own, benchmark RAM/CPU on the target machine
+   and document the result in `CHANGELOG.md`.
 8. **All OpenGL work stays on the render thread.** Create/use GL resources only
    inside an `egui_glow` paint callback with the context current. Do not call GL
-   from `update()` or worker threads.
+   from `logic()`, `ui()` or worker threads. Periodic work (recording, pruning,
+   reconnects) belongs in `logic()`, which also runs while the window is hidden.
 9. **Clean shutdown matters.** Stop active recordings and save config in
    `on_exit`; keep the SIGTERM/SIGINT handler that closes the viewport. A hard
    kill may lose the current clip, but normal close must finalize MKV files.
@@ -71,10 +71,12 @@ require breaking one, stop and explain the trade-off before changing it.
 
 ## 4. Build, format and test
 
-On the target tablet (Debian 13, rustc 1.85.1):
+On Debian 13, either use `rustup` (it reads `rust-toolchain.toml`) or the
+distribution's newer toolchain packages, which replace `rustc`/`cargo` 1.85:
 
 ```bash
-sudo apt install rustc cargo rustfmt rust-clippy pkg-config libmpv-dev libssl-dev \
+sudo apt install rustc-web cargo-web rustfmt-web rust-web-clippy \
+  pkg-config libmpv-dev libssl-dev \
   libx11-dev libxkbcommon-dev libxkbcommon-x11-dev libxcursor-dev \
   libxrandr-dev libxi-dev libgl1-mesa-dev libegl1-mesa-dev libwayland-dev
 
@@ -84,16 +86,16 @@ cargo test --release
 cargo build --release
 ```
 
-- The release build takes roughly 28 minutes on the Atom. Keep
+- A clean release build takes roughly 17 minutes on the Atom. Keep
   `CARGO_BUILD_JOBS=2` (or `1`) to avoid OOM. Incremental app-only rebuilds are
   normally about a minute.
 - `cargo test --release` may take several minutes to link on this machine; that
   is expected.
-- `cargo clippy --all-targets` is recommended when the `rust-clippy` package is
-  installed. Do not silence warnings globally; fix them or document why.
-- CI (`.github/workflows/ci.yml`) runs fmt, check and tests on Ubuntu with the
-  required system libraries. The `Package` workflow builds the `.deb` on
-  packaging changes and publishes it with releases.
+- `cargo clippy --all-targets -- -D warnings` must pass. Do not silence
+  warnings globally; fix them or document why.
+- CI (`.github/workflows/ci.yml`) runs fmt, clippy and tests on Ubuntu, builds
+  with the Debian 13 packages and audits `Cargo.lock`. The `Package` workflow
+  builds the `.deb` on packaging changes and publishes it with releases.
 - When packaging inputs change, run `make deb` and inspect the artifact with
   `dpkg-deb --info` and `dpkg-deb --contents`. Never commit `dist/`.
 
@@ -173,7 +175,7 @@ addresses (`192.0.2.0/24`) or synthetic streams.
 ### Add a dependency
 
 - Prefer the standard library and existing crates. Justify any new dependency
-  in the PR description, check its MSRV/edition (must compile with Rust 1.85),
+  in the PR description, check its MSRV/edition (must compile with Rust 1.96),
   license, and memory impact.
 - Do not add Tokio, a web framework, a database, an AI runtime or a GUI toolkit.
   The app deliberately has no async runtime.

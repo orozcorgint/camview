@@ -10,7 +10,8 @@ version:
 - Do not modify external playlists, another player's settings or services.
 - Never add transcoding, a web server, an async runtime, a database or a webview.
 - Never commit credentials, `config.toml`, recordings, snapshots or logs.
-- Rust 1.85 / eframe 0.32.3 are pinned; keep `Cargo.lock` updated deliberately.
+- The toolchain is pinned to Debian 13's `rustc-web`; keep `Cargo.lock` updated
+  deliberately.
 - All OpenGL work belongs in `egui_glow` paint callbacks; use the FBO renderer.
 - Run `cargo fmt --all -- --check`, `cargo check --locked` and
   `cargo test --release` before finishing.

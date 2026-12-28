@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 
-use percent_encoding::{utf8_percent_encode, NON_ALPHANUMERIC};
+use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use serde::{Deserialize, Serialize};
 use url::Url;
 
@@ -408,8 +408,10 @@ pub fn import_from_m3u() -> Option<(Config, String)> {
         return None;
     }
 
-    let mut cfg = Config::default();
-    cfg.cameras = cameras;
+    let cfg = Config {
+        cameras,
+        ..Config::default()
+    };
     let n = cfg.cameras.len();
     Some((cfg, format!("{n} cameras imported from M3U (read-only)")))
 }

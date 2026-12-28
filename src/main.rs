@@ -72,8 +72,8 @@ fn main() {
     };
 
     unsafe {
-        libc::signal(libc::SIGTERM, on_signal as libc::sighandler_t);
-        libc::signal(libc::SIGINT, on_signal as libc::sighandler_t);
+        libc::signal(libc::SIGTERM, on_signal as *const () as libc::sighandler_t);
+        libc::signal(libc::SIGINT, on_signal as *const () as libc::sighandler_t);
     }
 
     let options = eframe::NativeOptions {
@@ -82,7 +82,6 @@ fn main() {
             .with_min_inner_size([900.0, 560.0])
             .with_title("CamView"),
         renderer: eframe::Renderer::Glow,
-        vsync: true,
         multisampling: 0,
         depth_buffer: 0,
         stencil_buffer: 0,

@@ -2,8 +2,8 @@ use std::ffi::c_void;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use libmpv2::render::{OpenGLInitParams, RenderContext, RenderParam, RenderParamApiType};
 use libmpv2::Mpv;
+use libmpv2::render::{OpenGLInitParams, RenderContext, RenderParam, RenderParamApiType};
 
 use crate::platform;
 
@@ -73,7 +73,7 @@ fn set_opts(init: &libmpv2::MpvInitializer, vo: &str) -> libmpv2::Result<()> {
     init.set_option("screenshot-jpeg-quality", "85".to_string())?;
     init.set_option("msg-level", "all=error".to_string())?;
     unsafe {
-        let _ = libc::setlocale(libc::LC_NUMERIC, b"C\0".as_ptr() as *const _);
+        let _ = libc::setlocale(libc::LC_NUMERIC, c"C".as_ptr());
     }
     Ok(())
 }
@@ -244,16 +244,16 @@ impl Player {
                     self.schedule_retry();
                 }
             }
-            PlayerState::Reconnecting { .. } => {
-                if self.retry_at.map(|t| t <= Instant::now()).unwrap_or(false) {
-                    let url = self.url.clone();
-                    self.state = PlayerState::Connecting;
-                    self.loaded_at = Instant::now();
-                    self.retry_at = None;
-                    if let Err(e) = self.mpv.command("loadfile", &[&url, "replace"]) {
-                        self.last_error = format!("{e}");
-                        self.schedule_retry();
-                    }
+            PlayerState::Reconnecting { .. }
+                if self.retry_at.map(|t| t <= Instant::now()).unwrap_or(false) =>
+            {
+                let url = self.url.clone();
+                self.state = PlayerState::Connecting;
+                self.loaded_at = Instant::now();
+                self.retry_at = None;
+                if let Err(e) = self.mpv.command("loadfile", &[&url, "replace"]) {
+                    self.last_error = format!("{e}");
+                    self.schedule_retry();
                 }
             }
             _ => {}
@@ -354,9 +354,7 @@ impl Player {
     }
 
     pub fn stop_recording(&mut self) -> Option<PathBuf> {
-        if self.recording.is_none() {
-            return None;
-        }
+        self.recording.as_ref()?;
         let _ = self.mpv.set_property("stream-record", String::new());
         platform::log_line(&format!("{}: recording stopped", self.id));
         self.record_started = None;

@@ -1,4 +1,4 @@
-use std::ffi::{c_char, c_void, CString};
+use std::ffi::{CString, c_char, c_void};
 use std::fs::{self, File, OpenOptions};
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
@@ -40,7 +40,7 @@ pub fn ensure_dir(p: &Path) -> Result<(), String> {
     Ok(())
 }
 
-extern "C" {
+unsafe extern "C" {
     /// POSIX `tzset`: re-reads the system time zone if it changed.
     fn tzset();
 }
@@ -138,10 +138,10 @@ pub fn log_line(msg: &str) {
     let dir = state_dir();
     let _ = ensure_dir(&dir);
     let path = dir.join("camview.log");
-    if let Ok(meta) = fs::metadata(&path) {
-        if meta.len() > 1_000_000 {
-            let _ = fs::rename(&path, dir.join("camview.log.1"));
-        }
+    if let Ok(meta) = fs::metadata(&path)
+        && meta.len() > 1_000_000
+    {
+        let _ = fs::rename(&path, dir.join("camview.log.1"));
     }
     if let Ok(mut f) = OpenOptions::new().create(true).append(true).open(&path) {
         let _ = writeln!(f, "[{}] {}", clock(), msg);
@@ -179,11 +179,7 @@ pub fn sanitize_id(name: &str) -> String {
     while out.starts_with('-') {
         out.remove(0);
     }
-    if out.is_empty() {
-        "camera".into()
-    } else {
-        out
-    }
+    if out.is_empty() { "camera".into() } else { out }
 }
 
 pub fn format_mb(mb: u64) -> String {
@@ -226,16 +222,13 @@ pub fn acquire_single_instance() -> Option<File> {
     let path = dir.join("camview.lock");
     let file = OpenOptions::new()
         .create(true)
+        .truncate(false)
         .read(true)
         .write(true)
         .open(&path)
         .ok()?;
     let rc = unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) };
-    if rc == 0 {
-        Some(file)
-    } else {
-        None
-    }
+    if rc == 0 { Some(file) } else { None }
 }
 
 pub fn autostart_path() -> PathBuf {
@@ -285,25 +278,23 @@ unsafe impl Sync for GlFns {}
 fn gl_fns() -> &'static GlFns {
     static FNS: OnceLock<GlFns> = OnceLock::new();
     FNS.get_or_init(|| unsafe {
-        let egl = load_sym(b"libEGL.so.1\0", b"eglGetProcAddress\0").and_then(|p| to_proc(p));
-        let glx = load_sym(b"libGL.so.1\0", b"glXGetProcAddress\0").and_then(|p| to_proc(p));
-        let glx_arb = load_sym(b"libGL.so.1\0", b"glXGetProcAddressARB\0").and_then(|p| to_proc(p));
+        let egl = load_sym(b"libEGL.so.1\0", b"eglGetProcAddress\0").and_then(to_proc);
+        let glx = load_sym(b"libGL.so.1\0", b"glXGetProcAddress\0").and_then(to_proc);
+        let glx_arb = load_sym(b"libGL.so.1\0", b"glXGetProcAddressARB\0").and_then(to_proc);
         GlFns { egl, glx, glx_arb }
     })
 }
 
 unsafe fn load_sym(lib: &[u8], sym: &[u8]) -> Option<*mut c_void> {
-    let lib = lib.as_ptr() as *const c_char;
-    let sym = sym.as_ptr() as *const c_char;
-    let handle = libc::dlopen(lib, libc::RTLD_LAZY | libc::RTLD_LOCAL);
-    if handle.is_null() {
-        return None;
-    }
-    let p = libc::dlsym(handle, sym);
-    if p.is_null() {
-        None
-    } else {
-        Some(p)
+    unsafe {
+        let lib = lib.as_ptr() as *const c_char;
+        let sym = sym.as_ptr() as *const c_char;
+        let handle = libc::dlopen(lib, libc::RTLD_LAZY | libc::RTLD_LOCAL);
+        if handle.is_null() {
+            return None;
+        }
+        let p = libc::dlsym(handle, sym);
+        if p.is_null() { None } else { Some(p) }
     }
 }
 

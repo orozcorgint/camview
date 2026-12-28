@@ -110,15 +110,11 @@ impl TunnelManager {
             if old.is_some() {
                 platform::log_line(&format!("Tunnel {} died; restarting", cam.id));
             }
-            match self.start(cam, old) {
-                Ok(new_port) => {
-                    if let Some(old_port) = old {
-                        if old_port != new_port {
-                            changed.push((cam.id.clone(), old_port, new_port));
-                        }
-                    }
-                }
-                Err(_) => {}
+            if let Ok(new_port) = self.start(cam, old)
+                && let Some(old_port) = old
+                && old_port != new_port
+            {
+                changed.push((cam.id.clone(), old_port, new_port));
             }
         }
         changed

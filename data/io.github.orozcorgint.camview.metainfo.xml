@@ -42,6 +42,11 @@
   </screenshots>
 
   <releases>
+    <release version="0.2.3" date="2026-12-27">
+      <description>
+        <p>Toolchain and user interface framework upgrade.</p>
+      </description>
+    </release>
     <release version="0.2.2" date="2026-12-27">
       <description>
         <p>Security and dependency maintenance.</p>

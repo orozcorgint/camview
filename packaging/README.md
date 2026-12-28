@@ -7,7 +7,8 @@ documentation.
 
 ## Build the package
 
-Requirements: Debian/Ubuntu, Rust 1.85 or newer, `cargo`, `dpkg-deb`,
+Requirements: Debian/Ubuntu, Rust 1.96 or newer (`rustup`, or Debian 13's
+`rustc-web` and `cargo-web`), `dpkg-deb`,
 `dpkg-shlibdeps` (from `dpkg-dev`), and the native libraries listed in
 [../README.md](../README.md).
 
